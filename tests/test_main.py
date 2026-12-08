@@ -5,14 +5,41 @@ from main import app
 client = TestClient(app)
 
 
-def test_read_root_returns_revision():
-    response = client.get("/")
-
-    assert response.status_code == 200
-    assert response.json() == {"revision": "2025-01-15"}
-
-
 def test_unknown_route_returns_404():
     response = client.get("/does-not-exist")
-
     assert response.status_code == 404
+
+
+def test_no_fall_forward():
+    response = client.get("/2025-06-14/some-path")
+    assert response.status_code == 404
+
+
+def test_exact_match():
+    response = client.get("/2025-06-15/some-path")
+    assert response.status_code == 200
+    assert response.json() == {"behavior": "2025-06-15"}
+
+
+def test_revision_fall_back():
+    response = client.get("/2025-08-14/some-path")
+    assert response.status_code == 200
+    assert response.json() == {"behavior": "2025-06-15"}
+
+
+def test_new_revision():
+    response = client.get("/2025-08-15/some-path")
+    assert response.status_code == 200
+    assert response.json() == {"behavior": "2025-08-15"}
+
+
+def test_new_revision_fall_back():
+    response = client.get("/2025-08-16/some-path")
+    assert response.status_code == 200
+    assert response.json() == {"behavior": "2025-08-15"}
+
+
+def test_routing_still_works():
+    response = client.get("/2025-08-15/some-other-path")
+    assert response.status_code == 200
+    assert response.json() == {"other_behavior": "2025-08-15"}
