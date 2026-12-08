@@ -11,35 +11,35 @@ def test_unknown_route_returns_404():
 
 
 def test_no_fall_forward():
-    response = client.get("/2025-06-14/some-path")
+    response = client.get("/some-path", headers={"revision": "2025-06-14"})
     assert response.status_code == 404
 
 
 def test_exact_match():
-    response = client.get("/2025-06-15/some-path")
+    response = client.get("/some-path", headers={"revision": "2025-06-15"})
     assert response.status_code == 200
     assert response.json() == {"behavior": "2025-06-15"}
 
 
 def test_revision_fall_back():
-    response = client.get("/2025-08-14/some-path")
+    response = client.get("/some-path", headers={"revision": "2025-08-14"})
     assert response.status_code == 200
     assert response.json() == {"behavior": "2025-06-15"}
 
 
 def test_new_revision():
-    response = client.get("/2025-08-15/some-path")
+    response = client.get("/some-path", headers={"revision": "2025-08-15"})
     assert response.status_code == 200
     assert response.json() == {"behavior": "2025-08-15"}
 
 
 def test_new_revision_fall_back():
-    response = client.get("/2025-08-16/some-path")
+    response = client.get("/some-path", headers={"revision": "2025-08-16"})
     assert response.status_code == 200
     assert response.json() == {"behavior": "2025-08-15"}
 
 
 def test_routing_still_works():
-    response = client.get("/2025-08-15/some-other-path")
+    response = client.get("/some-other-path", headers={"revision": "2025-08-15"})
     assert response.status_code == 200
     assert response.json() == {"other_behavior": "2025-08-15"}
