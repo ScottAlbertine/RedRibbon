@@ -1,7 +1,7 @@
+from deps.client_revision import ClientRevision
 from deps.decorators import depends
-from deps.requested_revision import RequestedRevision
 
 __all__ = [
+    "ClientRevision",
     "depends",
-    "RequestedRevision",
 ]

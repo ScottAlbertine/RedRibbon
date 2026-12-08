@@ -1,26 +1,10 @@
-"""FastAPI dependency for accessing the caller-requested API revision.
-
-Clients declare which revision of the API they want via the ``revision``
-request header (e.g. ``revision: 2025-06-15``). Route handlers annotate
-their parameter with :data:`RequestedRevision` to receive the value::
-
-    @app.get("/some-path")
-    async def get_data(revision: RequestedRevision) -> dict[str, Any]:
-        ...
-"""
-
 from functools import total_ordering
 
-from fastapi import Header
 
-from .decorators import depends
-
-
-@depends
 @total_ordering
-class RequestedRevision:
+class Revision:
 
-    def __init__(self, revision: str = Header()):
+    def __init__(self, revision: str):
         self.revision = revision
 
     def __lt__(self, other) -> bool:

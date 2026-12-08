@@ -1,18 +1,15 @@
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
 import uvicorn
 
-from deps import RequestedRevision
+from deps import ClientRevision
 
 app = FastAPI()
 
 
 @app.get("/some-path")
-async def get_data(revision: RequestedRevision) -> dict[str, Any]:
-    if revision < "2025-06-15":
-        raise HTTPException(404)
-
+async def get_data(revision: ClientRevision("2025-06-15")) -> dict[str, Any]:
     if revision < "2025-08-15":
         return {"behavior": "2025-06-15"}
     else:
@@ -20,9 +17,7 @@ async def get_data(revision: RequestedRevision) -> dict[str, Any]:
 
 
 @app.get("/some-other-path")
-async def get_other_data(revision: RequestedRevision) -> dict[str, Any]:
-    if revision < "2025-08-15":
-        raise HTTPException(404)
+async def get_other_data(revision: ClientRevision("2025-08-15")) -> dict[str, Any]:
     return {"other_behavior": "2025-08-15"}
 
 

@@ -1,6 +1,6 @@
 import pytest
 
-from deps.requested_revision import RequestedRevision as R
+from revision import Revision as R
 
 
 @pytest.fixture
