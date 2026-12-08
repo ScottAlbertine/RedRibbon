@@ -19,6 +19,23 @@ class _DependsAlias(_AnnotatedAlias, _root=True):
     def __instancecheck__(self, obj) -> bool:
         return isinstance(obj, self.__origin__)
 
+    def __getattr__(self, attr):
+        # `_AnnotatedAlias.__getattr__` hardcodes 'Annotated' for
+        # __name__/__qualname__; forward to the origin class instead.
+        if attr in {"__name__", "__qualname__"}:
+            return getattr(self.__origin__, attr)
+        return super().__getattr__(attr)
+
+    def copy_with(self, params):
+        # `_AnnotatedAlias.copy_with` hardcodes the plain alias, which would
+        # silently drop isinstance support on subscripting.
+        return _DependsAlias(params[0], self.__metadata__)
+
+    def __reduce__(self):
+        # Likewise, the inherited __reduce__ rebuilds via `Annotated[...]`,
+        # so copy/deepcopy/pickle would degrade to a plain alias.
+        return _DependsAlias, (self.__origin__, self.__metadata__)
+
     def __subclasscheck__(self, cls) -> bool:
         # `issubclass` requires a real class as its first argument, so unwrap
         # another annotated alias (e.g. `issubclass(Thing, Thing)` where both
