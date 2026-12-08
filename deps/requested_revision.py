@@ -24,17 +24,14 @@ class RequestedRevision:
         self.revision = revision
 
     def __lt__(self, other) -> bool:
-        # Note: `type(self)` rather than the module-level name, which the
-        # `@depends` decorator rebinds to an `Annotated[...]` alias that
-        # cannot be used with `isinstance`.
-        if isinstance(other, type(self)):
+        if isinstance(other, RequestedRevision):
             return self.revision < other.revision
         if isinstance(other, str):
             return self.revision < other
         return NotImplemented
 
     def __eq__(self, other) -> bool:
-        if isinstance(other, type(self)):
+        if isinstance(other, RequestedRevision):
             return self.revision == other.revision
         if isinstance(other, str):
             return self.revision == other
