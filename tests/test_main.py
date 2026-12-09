@@ -11,8 +11,14 @@ def test_unknown_route_returns_404():
     assert response.status_code == 404
 
 
+def test_no_fuzzy_revisions():
+    response = client.get("/some-path", headers={"revision": "2025-06-16"})
+    assert response.status_code == 400
+    assert response.json() == {"detail": f"'2025-06-16' is not a valid revision"}
+
+
 def test_no_fall_forward():
-    response = client.get("/some-path", headers={"revision": "2025-06-14"})
+    response = client.get("/some-path", headers={"revision": "2025-05-15"})
     assert response.status_code == 404
 
 
@@ -23,7 +29,7 @@ def test_exact_match():
 
 
 def test_revision_fall_back():
-    response = client.get("/some-path", headers={"revision": "2025-08-14"})
+    response = client.get("/some-path", headers={"revision": "2025-07-15"})
     assert response.status_code == 200
     assert response.json() == {"behavior": "2025-06-15"}
 
@@ -35,7 +41,7 @@ def test_new_revision():
 
 
 def test_new_revision_fall_back():
-    response = client.get("/some-path", headers={"revision": "2025-08-16"})
+    response = client.get("/some-path", headers={"revision": "2025-09-15"})
     assert response.status_code == 200
     assert response.json() == {"behavior": "2025-08-15"}
 
