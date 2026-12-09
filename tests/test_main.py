@@ -3,7 +3,7 @@ from collections.abc import AsyncIterator
 from httpx2 import ASGITransport, AsyncClient
 import pytest
 
-from main import app
+from demo.main import app
 
 
 @pytest.fixture
