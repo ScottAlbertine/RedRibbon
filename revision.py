@@ -56,3 +56,26 @@ class Revision:
 
     def __hash__(self) -> int:
         return hash(self.revision)
+
+
+# Temporary hardcoded placeholder for easy testing, eventually this will be passed in by users of the RedRibbon library.
+VALID_REVISION_STRS = [
+    "2024-01-15",
+    "2024-04-15",
+    "2024-07-15",
+    "2024-10-15",
+    "2025-01-15",
+    "2025-02-15",
+    "2025-03-15",
+    "2025-04-15",
+    "2025-05-15",
+    "2025-06-15",
+    "2025-07-15",
+    "2025-08-15",
+    "2025-09-15",
+    "2025-10-15",
+    "2025-11-15",
+    "2025-12-15",
+]
+
+VALID_REVISIONS = {Revision(s) for s in VALID_REVISION_STRS}

@@ -1,0 +1,47 @@
+import pytest
+
+from router import RevisionRouter
+
+
+async def handler() -> dict[str, str]:
+    return {}
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/some-path",  # no revision at all
+        "/garbage/some-path",  # first segment isn't a date
+        "/2025-13-45/some-path",  # not even a valid date
+    ],
+)
+def test_routes_must_be_revisioned(path: str) -> None:
+    """Registering a route without a known revision fails at boot, not at request
+    time."""
+    router = RevisionRouter()
+    with pytest.raises(ValueError) as exc_info:
+        router.add_api_route(path, handler)
+    first_segment = path.strip("/").split("/")[0]
+    assert exc_info.value.args == (
+        f"Route path '{path}' must start with a revision date (e.g. "
+        f"'/2025-06-15/some-path'), but its first segment is '{first_segment}', "
+        "which is not a valid revision.",
+    )
+
+
+def test_routes_must_have_valid_revisions() -> None:
+    """Registering a route without a known revision fails at boot, not at request
+    time."""
+    router = RevisionRouter()
+    with pytest.raises(ValueError) as exc_info:
+        router.add_api_route("/2025-06-16/some-path", handler)
+    assert exc_info.value.args == (
+        "Route path '/2025-06-16/some-path' starts with '2025-06-16', which is a "
+        "valid date but not one of the known revisions (see revision.VALID_REVISIONS).",
+    )
+
+
+def test_valid_revision_route_registers_fine() -> None:
+    router = RevisionRouter()
+    router.add_api_route("/2025-06-15/some-path", handler)
+    assert len(router.routes) == 1

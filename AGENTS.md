@@ -8,8 +8,9 @@ The problem being solved: **API revision/versioning**. Public API customers depe
 
 ## Code Layout
 
-- `router.py` — the core: `RevisionRouter` (an `APIRouter` subclass) and `RevisionAPIRoute`. Routes are registered with the revision hardcoded in the path (e.g. `/2025-06-15/some-path`); incoming requests are matched against the most recent registered revision at or before the requested date. Never fall forward: a request older than every handler for an endpoint is a 404.
-- `revision.py` — `Revision`, an orderable `date` wrapper for revision strings.
+- `router.py` — the core: `RevisionRouter` (an `APIRouter` subclass). Routes are registered with the revision hardcoded in the path (e.g. `/2025-06-15/some-path`); incoming requests are matched against the most recent registered revision at or before the requested date. Never fall forward: a request older than every handler for an endpoint is a 404. Every path registered on a `RevisionRouter` must start with a known revision, or route registration raises `ValueError` at boot.
+- `route.py` — `RevisionAPIRoute`, the `APIRoute` subclass that does the per-request revision matching.
+- `revision.py` — `Revision`, an orderable `date` wrapper for revision strings
 - `exceptions.py` — `InvalidRevision`, an `HTTPException` (400) raised for malformed/unknown revisions.
 - `deps/` — FastAPI dependencies: `ClientRevision` (the revision requested in the path, validated against the known revision list), `RequestPath`/`RequestPathSegments`/`RequestURL`, and the `depends` decorator.
 - `demo/` — scratch/demo FastAPI app, used as the test target.
