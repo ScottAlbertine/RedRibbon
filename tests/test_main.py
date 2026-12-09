@@ -1,4 +1,5 @@
 from fastapi.testclient import TestClient
+import pytest
 
 from main import app
 
@@ -37,6 +38,13 @@ def test_new_revision_fall_back():
     response = client.get("/some-path", headers={"revision": "2025-08-16"})
     assert response.status_code == 200
     assert response.json() == {"behavior": "2025-08-15"}
+
+
+@pytest.mark.parametrize("header", ["garbage", "", "2025-13-45"])
+def test_malformed_revision_header_returns_400(header):
+    response = client.get("/some-path", headers={"revision": header})
+    assert response.status_code == 400
+    assert response.json() == {"detail": f"'{header}' is not a valid revision"}
 
 
 def test_routing_still_works():
