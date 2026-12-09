@@ -12,13 +12,14 @@ def depends[T](decorated: type[T]) -> Annotated[type[T], Depends]:
     applied as a decorator on the dependency class itself::
 
         @depends
-        class RequestedRevision:
+        class SomeParsedHeader:
 
-            def __init__(self, revision: str = Header()):
-                self.revision = revision
+            def __init__(self, some_header: str = Header()):
+                self.some_header = # some parsing code that parses the header
+
 
         @app.get("/some-path")
-        async def get_data(revision: RequestedRevision) -> dict[str, Any]:
+        async def get_data(some_header: SomeParsedHeader) -> dict[str, Any]:
             ...
     """
     return Annotated[decorated, Depends(decorated)]
