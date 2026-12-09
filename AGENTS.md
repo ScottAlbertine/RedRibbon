@@ -6,7 +6,14 @@ A **library of FastAPI-specific tools**, not a FastAPI server. (the `demo` packa
 
 The problem being solved: **API revision/versioning**. Public API customers depend on the exact shape of JSON and the formatting of query params/headers, so any change can break client code and slows the API owner down. RedRibbon's approach: the first segment of every API path is an **ISO date string** — "interact with the API as it was on this day." Each different behavioral revision of a specific endpoint is declared as a separate request handler function, with a hardcoded revision. We then provide a modified FastAPI router (currently under development) that routes each request to the appropriate handler function, based on the revision in the request's path. This means you don't have to redeclare every new handler function for every new revision, redeclarations are only needed for behavior changes.
 
-# TODO: I changed the code layout a lot, re-scan and re-add the code layout section here
+## Code Layout
+
+- `router.py` — the core: `RevisionRouter` (an `APIRouter` subclass) and `RevisionAPIRoute`. Routes are registered with the revision hardcoded in the path (e.g. `/2025-06-15/some-path`); incoming requests are matched against the most recent registered revision at or before the requested date. Never fall forward: a request older than every handler for an endpoint is a 404.
+- `revision.py` — `Revision`, an orderable `date` wrapper for revision strings.
+- `exceptions.py` — `InvalidRevision`, an `HTTPException` (400) raised for malformed/unknown revisions.
+- `deps/` — FastAPI dependencies: `ClientRevision` (the revision requested in the path, validated against the known revision list), `RequestPath`/`RequestPathSegments`/`RequestURL`, and the `depends` decorator.
+- `demo/` — scratch/demo FastAPI app, used as the test target.
+- `tests/` — pytest suite (`asyncio_mode = auto`).
 
 ## Python Toolchain
 
