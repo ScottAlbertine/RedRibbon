@@ -5,6 +5,7 @@ from typing import Any
 
 from fastapi.routing import APIRouter
 
+from revision_map import RevisionMap
 from route import RevisionAPIRoute
 
 
@@ -45,11 +46,13 @@ class RevisionRouter(APIRouter):
         # shadowing any class-level attribute, so force it here.
         kwargs["route_class"] = RevisionAPIRoute
         super().__init__(*args, **kwargs)
+        self.revision_map = RevisionMap()
 
     def add_api_route(
         self, path: str, endpoint: Callable[..., Any], *args: Any, **kwargs: Any,
     ) -> None:
         super().add_api_route(path, endpoint, *args, **kwargs)
         route = self.routes[-1]
+        self.revision_map.register(path)
         if isinstance(route, RevisionAPIRoute):
-            route.revision_router = self
+            route.revision_map = self.revision_map
