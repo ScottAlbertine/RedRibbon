@@ -5,7 +5,25 @@ from fastapi import Depends, HTTPException, Header
 from revision import Revision
 
 
-def ClientRevision(minimum: str | None = None, maximum: str | None = None) -> Annotated[type[Revision], Depends]:
+def ClientRevision(
+    minimum: str | None = None, maximum: str | None = None
+) -> Annotated[type[Revision], Depends]:
+    """Build a dependency that injects the client's ``revision`` header.
+
+    Args:
+        minimum: Oldest revision the endpoint accepts, or ``None`` for no lower
+            bound.
+        maximum: Newest revision the endpoint accepts, or ``None`` for no upper
+            bound.
+
+    Returns:
+        An annotation suitable as an endpoint parameter type hint, which
+        resolves to the parsed :class:`~revision.Revision`::
+
+            @app.get("/some-path")
+            async def get_data(revision: ClientRevision("2025-06-15")) -> dict[str, Any]:
+                ...
+    """
     minimum_rev = Revision(minimum) if minimum else None
     maximum_rev = Revision(maximum) if maximum else None
 
