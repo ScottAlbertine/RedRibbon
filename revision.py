@@ -22,7 +22,7 @@ class Revision:
             return self.revision == other.revision
         if isinstance(other, str):
             return self.revision == other
-        return NotImplemented
+        return False
 
     def __hash__(self) -> int:
         return hash(self.revision)
