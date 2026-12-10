@@ -24,5 +24,4 @@ class RevisionMap:
         """Find the most recent past revision that's been registered for the given
         rest of the path."""
         revisions = self.revisions_by_path[rest]
-        # TODO: handle the default case
         return max(revision for revision in revisions if revision <= requested)
