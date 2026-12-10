@@ -125,7 +125,17 @@ async def test_fall_back_rejects_query_param_value_added_later(
     """The 2025-06-15 handler doesn't know the new enum value, so it rejects it."""
     response = await client.get("/2025-07-15/versioned-query-param?event=view")
     assert response.status_code == 422
-    # TODO: add body check
+    assert response.json() == {
+        "detail": [
+            {
+                "ctx": {"expected": "'impression', 'click' or 'conversion'"},
+                "input": "view",
+                "loc": ["query", "event"],
+                "msg": "Input should be 'impression', 'click' or 'conversion'",
+                "type": "enum",
+            },
+        ],
+    }
 
 
 async def test_new_revision_uses_new_query_param_enum(client: AsyncClient) -> None:
@@ -139,7 +149,17 @@ async def test_new_revision_rejects_old_query_param_enum(client: AsyncClient) ->
     """The 2025-08-15 handler rejects the old enum value."""
     response = await client.get("/2025-09-15/versioned-query-param?event=impression")
     assert response.status_code == 422
-    # TODO: add body check
+    assert response.json() == {
+        "detail": [
+            {
+                "ctx": {"expected": "'view', 'tap' or 'buy'"},
+                "input": "impression",
+                "loc": ["query", "event"],
+                "msg": "Input should be 'view', 'tap' or 'buy'",
+                "type": "enum",
+            },
+        ],
+    }
 
 
 async def test_app_level_routes_still_work(client: AsyncClient) -> None:
