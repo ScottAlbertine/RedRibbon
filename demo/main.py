@@ -44,8 +44,6 @@ async def get_data_from_query_params_2025_08_15(event: EventType) -> dict[str, A
 
 # TODO: support include_router(prefix=...) — RevisionAPIRoute matches the
 #       rest of the request path against the router's unprefixed paths.
-# TODO: fall-back resolution is scoped to a single RevisionRouter; handlers
-#       on separate routers won't fall back to each other.
 app.include_router(router)
 
 if __name__ == "__main__":

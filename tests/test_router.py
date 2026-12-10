@@ -1,3 +1,4 @@
+from fastapi import APIRouter
 import pytest
 
 from router import RevisionRouter
@@ -44,4 +45,17 @@ def test_routes_must_have_valid_revisions() -> None:
 def test_valid_revision_route_registers_fine() -> None:
     router = RevisionRouter()
     router.add_api_route("/2025-06-15/some-path", handler)
+    assert len(router.routes) == 1
+
+
+def test_a_revision_router_cannot_include_a_router() -> None:
+    router = RevisionRouter()
+    router.add_api_route("/2025-06-15/some-path", handler)
+
+    with pytest.raises(ValueError) as exc_info:
+        router.include_router(APIRouter())
+
+    assert exc_info.value.args == (
+        "A RevisionRouter cannot include another router, conceptually.",
+    )
     assert len(router.routes) == 1

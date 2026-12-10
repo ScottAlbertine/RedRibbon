@@ -56,3 +56,9 @@ class RevisionRouter(APIRouter):
         self.revision_map.register(path)
         if isinstance(route, RevisionAPIRoute):
             route.revision_map = self.revision_map
+
+    def include_router(self, router: APIRouter, *args: Any, **kwargs: Any) -> None:
+        """Reject nesting: a :class:`RevisionRouter` is always childless."""
+        raise ValueError(
+            "A RevisionRouter cannot include another router, conceptually.",
+        )
