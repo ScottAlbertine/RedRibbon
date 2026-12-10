@@ -6,6 +6,11 @@ class RevisionMap:
     :class:`~fastapi.APIRouter`"""
 
     def __init__(self):
+        # If you ever end up with 100+ revisions of the same endpoint, the list could be
+        # replaced with a data structure that uses something like radix sort on
+        # year/month/day to very quickly find the match.
+        # That said, if you ever end up with 100+ revisions of the same endpoint,
+        # may god have mercy on your soul.
         self.revisions_by_path: dict[str, list[Revision]] = {}
 
     def register(self, path: str) -> None:
@@ -19,7 +24,5 @@ class RevisionMap:
         """Find the most recent past revision that's been registered for the given
         rest of the path."""
         revisions = self.revisions_by_path[rest]
-        # TODO: this can probably be even more optimized, for now, just a simple list
-        #  check works
         # TODO: handle the default case
         return max(revision for revision in revisions if revision <= requested)
