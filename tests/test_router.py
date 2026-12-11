@@ -59,3 +59,23 @@ def test_a_revision_router_cannot_include_a_router() -> None:
         "A RevisionRouter cannot include another router, conceptually.",
     )
     assert len(router.routes) == 1
+
+
+@pytest.mark.parametrize("prefix", ["/prefixed", "/a/b"])
+def test_no_prefix_on_revision_router(prefix: str) -> None:
+    """A construction-time prefix would displace the revision from segment 0.
+
+    ``APIRouter`` folds its ``prefix`` into each route's path before
+    :class:`~route.RevisionAPIRoute` is instantiated, which would leave the
+    revision in the second segment. Reject it at construction with a message
+    that points at the supported alternative, rather than letting the user hit
+    a confusing "must start with a revision date" error on their first route.
+    """
+    with pytest.raises(ValueError, match=r"include_router\(\)"):
+        RevisionRouter(prefix=prefix)
+
+
+def test_a_revision_router_with_no_prefix_is_unaffected() -> None:
+    """The default, and an explicitly empty prefix, both still construct."""
+    assert RevisionRouter().revision_map is not None
+    assert RevisionRouter(prefix="").revision_map is not None

@@ -34,11 +34,14 @@ class RevisionRouter(APIRouter):
     dependency.
 
     **Every path registered on this router must start with a known revision.**
-    If you need an unrevisioned path, register it on a plain
+    If you want an unrevisioned path, register it on a plain
     :class:`~fastapi.APIRouter` instead — attempting to add a route whose
     first segment is missing, malformed, or not one of the known revisions
     (see :data:`~revision.VALID_REVISIONS`) raises a :class:`ValueError` at
     registration time.
+
+    For the same reason this router takes no ``prefix`` of its own; prefix one
+    at ``include_router()`` time instead.
     """
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
@@ -46,6 +49,13 @@ class RevisionRouter(APIRouter):
         # shadowing any class-level attribute, so force it here.
         kwargs["route_class"] = RevisionAPIRoute
         super().__init__(*args, **kwargs)
+        if self.prefix:
+            raise ValueError(
+                f"A RevisionRouter cannot be constructed with prefix={self.prefix!r}, "
+                f"because every path registered on it must start with a revision date. "
+                f"Pass the prefix to include_router() instead, e.g. "
+                f"app.include_router(router, prefix={self.prefix!r}).",
+            )
         self.revision_map = RevisionMap()
 
     def add_api_route(

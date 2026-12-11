@@ -9,10 +9,6 @@ from router import RevisionRouter
 
 app = FastAPI()
 router = RevisionRouter()
-# TODO: there's another way to prefix a router, by passing the prefix to the router
-#  itself, instead of the app.include_router() call. Ceck if there could actually be
-#  a use-case for this. If there's a use-case, handle it, and add demo cases to this
-#  module. If there's not a use-case, disable it, like we did with .include_router()
 prefixed_router = RevisionRouter()
 
 
