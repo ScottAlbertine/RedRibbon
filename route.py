@@ -70,23 +70,21 @@ class RevisionAPIRoute(APIRoute):
         """
         Routing outcomes for ``GET /[<prefix>/]<revision-str>/<rest>``:
 
-        * ``<revision-str>`` is a valid revision and a handler exists for
-          ``<rest>`` at or before that revision
-            → route to the handler with the most recent such revision.
-        * ``<revision-str>`` is a valid revision, but no handler exists at or before
-          it (the endpoint didn't exist yet on that day)
-            → fall through to a normal ``404``. We never "fall forward" to a newer
-            handler, because the API did not behave that way on the requested day.
-        * ``<revision-str>`` is *not* a valid revision (malformed, or not one of the
-          known revisions), but ``<rest>`` matches a registered handler
-            → raise :class:`~exceptions.InvalidRevision` (``400``).
+        * When the router was included with a prefix, the request path must
+          start with that prefix; the prefix is stripped before the revision
+          segment is examined, and requests without the prefix never reach
+          this route.
         * ``<rest>`` doesn't match any registered handler
             → fall through to a normal ``404``.
-
-        When the router was included with a prefix, the request path must
-        start with that prefix; the prefix is stripped before the revision
-        segment is examined, and requests without the prefix never reach
-        this route.
+        * ``<revision-str>`` is *not* a valid revision (malformed, or not one of
+          the known revisions)
+            → raise :class:`~exceptions.InvalidRevision` (``400``).
+        * ``<revision-str>`` is a valid revision, but ours isn't the newest declared
+          revision before it.
+            → fall through to a normal ``404``.
+        * ``<revision-str>`` is a valid revision and we are the matching revision
+          handler.
+            → route to our handler with the most recent such revision.
         """
         if scope["type"] != "http":
             return super().matches(scope)
