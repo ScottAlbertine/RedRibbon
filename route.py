@@ -8,11 +8,12 @@ the overall routing model.
 
 from typing import Any
 
-from fastapi.routing import APIRoute
+from fastapi.routing import APIRoute, _get_scope_effective_route_context
 from starlette._utils import get_route_path
 from starlette.routing import Match, compile_path
 from starlette.types import Scope
 
+from constants import REQUESTED_REVISION_PARAM
 from exceptions import InvalidRevision
 from revision import Revision, VALID_REVISIONS
 from revision_map import RevisionMap
@@ -67,7 +68,7 @@ class RevisionAPIRoute(APIRoute):
 
     def matches(self, scope: Scope) -> tuple[Match, Scope]:
         """
-        Routing outcomes for ``GET /<revision-str>/<rest>``:
+        Routing outcomes for ``GET /[<prefix>/]<revision-str>/<rest>``:
 
         * ``<revision-str>`` is a valid revision and a handler exists for
           ``<rest>`` at or before that revision
@@ -81,11 +82,24 @@ class RevisionAPIRoute(APIRoute):
             → raise :class:`~exceptions.InvalidRevision` (``400``).
         * ``<rest>`` doesn't match any registered handler
             → fall through to a normal ``404``.
+
+        When the router was included with a prefix, the request path must
+        start with that prefix; the prefix is stripped before the revision
+        segment is examined, and requests without the prefix never reach
+        this route.
         """
         if scope["type"] != "http":
             return super().matches(scope)
 
-        segments = get_route_path(scope).split("/")[1:]
+        client_path = get_route_path(scope)  # the path the client actually sent us
+        prefix = self._include_prefix(scope)  # the prefix our router was included with
+        if prefix:
+            if client_path != prefix and not client_path.startswith(prefix + "/"):
+                # This route only answers requests under its include prefix.
+                return Match.NONE, {}
+            client_path = client_path[len(prefix):]  # strip prefix
+
+        segments = client_path.split("/")[1:]
         if not segments:
             return Match.NONE, {}
         revision_str = segments[0]
@@ -122,9 +136,24 @@ class RevisionAPIRoute(APIRoute):
             matched_params[key] = self._rest_convertors[key].convert(value)
         path_params = dict(scope.get("path_params", {}))
         path_params.update(matched_params)
+        # Expose the *requested* revision (not necessarily this route's own)
+        # so :class:`~deps.ClientRevision` can read it regardless of any
+        # include prefix.
+        path_params[REQUESTED_REVISION_PARAM] = requested
         child_scope: Scope = {
             "endpoint": self.endpoint, "path_params": path_params, "route": self,
         }
         if self.methods and scope["method"] not in self.methods:
             return Match.PARTIAL, child_scope
         return Match.FULL, child_scope
+
+    def _include_prefix(self, scope: Scope) -> str:
+        """Get the prefix applied by ``include_router(prefix=...)``, if any."""
+        # Despite this using a private method, this is exactly the canonical way that
+        # our parent class gets its unprefixed declared route
+        context = _get_scope_effective_route_context(scope)
+        if context is not None and context.original_route is self:
+            path: str = context.path
+            if path != self.path and path.endswith(self.path):
+                return path[: -len(self.path)]
+        return ""

@@ -162,6 +162,74 @@ async def test_new_revision_rejects_old_query_param_enum(client: AsyncClient) ->
     }
 
 
+async def test_prefixed_exact_match(client: AsyncClient) -> None:
+    response = await client.get("/prefixed/2025-06-15/some-path")
+    assert response.status_code == 200
+    assert response.json() == {
+        "behavior": "prefixed-2025-06-15",
+        "requested_revision": "2025-06-15",
+    }
+
+
+async def test_prefixed_new_revision(client: AsyncClient) -> None:
+    response = await client.get("/prefixed/2025-08-15/some-path")
+    assert response.status_code == 200
+    assert response.json() == {
+        "behavior": "prefixed-2025-08-15",
+        "requested_revision": "2025-08-15",
+    }
+
+
+async def test_prefixed_revision_fall_back(client: AsyncClient) -> None:
+    response = await client.get("/prefixed/2025-07-15/some-path")
+    assert response.status_code == 200
+    assert response.json() == {
+        "behavior": "prefixed-2025-06-15",
+        "requested_revision": "2025-07-15",
+    }
+
+
+async def test_prefixed_no_fall_forward(client: AsyncClient) -> None:
+    response = await client.get("/prefixed/2025-05-15/some-path")
+    assert response.status_code == 404
+
+
+async def test_prefixed_malformed_revision_returns_400(client: AsyncClient) -> None:
+    response = await client.get("/prefixed/garbage/some-path")
+    assert response.status_code == 400
+    assert response.json() == {"detail": "'garbage' is not a valid revision"}
+
+
+async def test_prefixed_unknown_path_returns_404(client: AsyncClient) -> None:
+    response = await client.get("/prefixed/2025-06-15/does-not-exist")
+    assert response.status_code == 404
+
+
+async def test_prefixed_wrong_method_returns_405(client: AsyncClient) -> None:
+    response = await client.post("/prefixed/2025-06-15/some-path")
+    assert response.status_code == 405
+
+
+async def test_unprefixed_router_does_not_answer_prefixed_paths(
+    client: AsyncClient,
+) -> None:
+    """The unprefixed router's routes must not swallow prefixed requests."""
+    response = await client.get("/prefixed/2025-06-15/some-other-path")
+    assert response.status_code == 404
+
+
+async def test_prefixed_router_does_not_answer_unprefixed_paths(
+    client: AsyncClient,
+) -> None:
+    """Identical paths on the two routers resolve independently."""
+    response = await client.get("/2025-06-15/some-path")
+    assert response.status_code == 200
+    assert response.json() == {
+        "behavior": "2025-06-15",
+        "requested_revision": "2025-06-15",
+    }
+
+
 async def test_app_level_routes_still_work(client: AsyncClient) -> None:
     """FastAPI's own routes (/docs etc.) are unaffected by the revision router."""
     response = await client.get("/docs")
@@ -176,4 +244,6 @@ def test_openapi_schema_lists_registered_revisions() -> None:
         "/2025-08-15/some-other-path",
         "/2025-08-15/some-path",
         "/2025-08-15/versioned-query-param",
+        "/prefixed/2025-06-15/some-path",
+        "/prefixed/2025-08-15/some-path",
     ]
