@@ -16,7 +16,7 @@ from starlette.types import Scope
 from constants import REQUESTED_REVISION_PARAM
 from exceptions import InvalidRevision
 from revision import Revision, VALID_REVISIONS
-from revision_map import RevisionMap
+from revision_map import RevisionMap, split_revision
 
 
 class RevisionAPIRoute(APIRoute):
@@ -40,10 +40,7 @@ class RevisionAPIRoute(APIRoute):
 
     def __init__(self, path: str, *args: Any, **kwargs: Any) -> None:
         super().__init__(path, *args, **kwargs)
-        # the path always starts with "/", omit the empty first segment that .split()
-        # produces
-        segments = path.split("/")[1:]
-        revision_str = segments[0] if segments else ""
+        revision_str, self._rest_path = split_revision(path)
         try:
             self.revision = Revision(revision_str)
         except InvalidRevision:
@@ -58,10 +55,6 @@ class RevisionAPIRoute(APIRoute):
                 f"valid date but not one of the known revisions "
                 f"(see revision.VALID_REVISIONS).",
             )
-        # The path minus the leading revision segment, e.g. "/some-path" for
-        # "/2025-06-15/some-path". Requests are matched against *this* path,
-        # so any revision date can reach this route.
-        self._rest_path = "/" + "/".join(segments[1:])
         self._rest_regex, self._rest_path_format, self._rest_convertors = (
             compile_path(self._rest_path)
         )
@@ -97,12 +90,12 @@ class RevisionAPIRoute(APIRoute):
                 return Match.NONE, {}
             client_path = client_path[len(prefix):]  # strip prefix
 
-        segments = client_path.split("/")[1:]
-        if not segments:
+        # prevent revision splitting errors, these paths have no revisions and so
+        # definitely never match
+        if client_path in ("", "/"):
             return Match.NONE, {}
-        revision_str = segments[0]
-        rest = "/" + "/".join(segments[1:])
 
+        revision_str, rest = split_revision(client_path)
         rest_match = self._rest_regex.match(rest)
         if rest_match is None:
             # The rest of the route doesn't match, 404
@@ -121,7 +114,7 @@ class RevisionAPIRoute(APIRoute):
         if self.revision_map is None:
             return Match.NONE, {}
 
-        if self.revision_map.match(requested, rest) != self.revision:
+        if self.revision_map.match(requested, self._rest_path) != self.revision:
             # We're not the matched revision
             return Match.NONE, {}
 
