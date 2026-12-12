@@ -240,11 +240,13 @@ def test_openapi_schema_lists_registered_revisions() -> None:
     schema = app.openapi()
     assert sorted(schema["paths"]) == [
         "/2025-06-15/files/{file_path}",
+        "/2025-06-15/gadget",
         "/2025-06-15/item/{item_id}",
         "/2025-06-15/some-path",
         "/2025-06-15/versioned-query-param",
         "/2025-08-15/files/{file_path}",
-        "/2025-08-15/item/{item_id}",
+        "/2025-08-15/gadget",
+        "/2025-08-15/item/{new_item_id}",
         "/2025-08-15/some-other-path",
         "/2025-08-15/some-path",
         "/2025-08-15/versioned-query-param",
@@ -394,3 +396,41 @@ async def test_prefixed_path_param_does_not_reach_the_other_router(
     requests."""
     response = await client.get("/prefixed/2025-06-15/files/reports/q3.pdf")
     assert response.status_code == 404
+
+
+# --- Declaration order ----------------------------------------------------------
+#
+# `/gadget`'s two revisions are registered newest-first, unlike every other
+# endpoint in the demo app. Matching has to sort by revision rather than rely on
+# insertion order.
+
+
+async def test_newest_first_declaration_hits_the_newest_revision(
+    client: AsyncClient,
+) -> None:
+    response = await client.get("/2025-08-15/gadget")
+    assert response.status_code == 200
+    assert response.json() == {
+        "requested_revision": "2025-08-15",
+        "behavior": "2025-08-15",
+    }
+
+
+async def test_newest_first_declaration_falls_back(client: AsyncClient) -> None:
+    """The older revision is still reachable, despite having been declared last."""
+    response = await client.get("/2025-07-15/gadget")
+    assert response.status_code == 200
+    assert response.json() == {
+        "requested_revision": "2025-07-15",
+        "behavior": "2025-06-15",
+    }
+
+
+async def test_newest_first_declaration_falls_forward(client: AsyncClient) -> None:
+    """And a request past the newest declared revision still gets it."""
+    response = await client.get("/2025-12-15/gadget")
+    assert response.status_code == 200
+    assert response.json() == {
+        "requested_revision": "2025-12-15",
+        "behavior": "2025-08-15",
+    }
