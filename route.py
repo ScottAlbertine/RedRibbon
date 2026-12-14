@@ -16,7 +16,7 @@ from starlette.types import Scope
 from constants import REQUESTED_REVISION_PARAM
 from exceptions import InvalidRevision
 from revision import Revision, VALID_REVISIONS
-from revision_map import RevisionMap, split_revision
+from revision_map import RevisionMap, normalize_rest_path, split_revision
 
 
 class RevisionAPIRoute(APIRoute):
@@ -58,6 +58,7 @@ class RevisionAPIRoute(APIRoute):
         self._rest_regex, self._rest_path_format, self._rest_convertors = (
             compile_path(self._rest_path)
         )
+        self._map_key = normalize_rest_path(self._rest_path)
 
     def matches(self, scope: Scope) -> tuple[Match, Scope]:
         """
@@ -114,7 +115,7 @@ class RevisionAPIRoute(APIRoute):
         if self.revision_map is None:
             return Match.NONE, {}
 
-        if self.revision_map.match(requested, self._rest_path) != self.revision:
+        if self.revision_map.match(requested, self._map_key) != self.revision:
             # We're not the matched revision
             return Match.NONE, {}
 

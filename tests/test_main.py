@@ -294,7 +294,7 @@ async def test_path_param_validation_still_applies(client: AsyncClient) -> None:
     """A path param that doesn't fit its convertor is a 422, as usual."""
     response = await client.get("/2025-08-15/item/not-a-number")
     assert response.status_code == 422
-    assert response.json()["detail"][0]["loc"] == ["path", "item_id"]
+    assert response.json()["detail"][0]["loc"] == ["path", "new_item_id"]
 
 
 async def test_path_param_malformed_revision_returns_400(client: AsyncClient) -> None:

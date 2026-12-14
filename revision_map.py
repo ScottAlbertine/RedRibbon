@@ -1,4 +1,9 @@
+import re
+
 from revision import Revision
+
+#: A Starlette-style path parameter: ``{name}`` or ``{name:converter}``.
+_PARAM_PATTERN = re.compile(r"\{([a-zA-Z_]\w*)(:[a-zA-Z_]\w*)?\}")
 
 
 # TODO: probably add checking for bad paths, and raise a MissingRevision exception (
@@ -19,16 +24,36 @@ def split_revision(path: str) -> tuple[str, str]:
     return revision_str, "/" + "/".join(segments[1:])
 
 
+def normalize_rest_path(rest: str) -> str:
+    """Strip path param *names* from a declared rest path, keeping param types.
+
+    ``"/item/{item_id}"`` and ``"/item/{new_item_id}"`` both become ``"/item/{}``,
+    so two revisions of the same endpoint that renamed a path param are keyed
+    identically. The converter, when present, is kept (``"/files/{x:path}"`` →
+    ``"/files/{:path}"``), because a different converter means a different match
+    pattern, and therefore a different endpoint.
+
+    Like :func:`split_revision`, this is the single place that defines how an
+    endpoint's map key is derived, so the key a route is registered under is
+    always the same one its sibling revisions are looked up by.
+    """
+    return _PARAM_PATTERN.sub(
+        lambda match: "{%s}" % (match.group(2) or ""), rest,
+    )
+
+
 class RevisionMap:
     """A map of all the endpoints and their revisions, for a given
     :class:`~fastapi.APIRouter`.
 
     Endpoints are identified by their *rest path* — the declared path minus the
     leading revision segment, e.g. ``/item/{item_id}`` for the route declared at
-    ``/2025-06-15/item/{item_id}``. Note that this is the path **as declared**,
-    with its path params still in place: it is a template, not the path a
-    client actually requested. ``/item/7`` and ``/item/{item_id}`` are not the
-    same endpoint here, and only the template is a key in this map.
+    ``/2025-06-15/item/{item_id}`` — with path param names normalized away (see
+    :func:`normalize_rest_path`), so ``/item/{item_id}`` and ``/item/{new_item_id}``
+    are the same endpoint. Note that this is the path **as declared**: it is a
+    template, not the path a client actually requested. ``/item/7`` and
+    ``/item/{item_id}`` are not the same endpoint here, and only the template is
+    a key in this map.
     """
 
     def __init__(self):
@@ -42,7 +67,8 @@ class RevisionMap:
     def register(self, path: str) -> None:
         """Register a given declared revision for the given remaining path."""
         revision_str, rest = split_revision(path)
-        self.revisions_by_path.setdefault(rest, []).append(Revision(revision_str))
+        key = normalize_rest_path(rest)
+        self.revisions_by_path.setdefault(key, []).append(Revision(revision_str))
 
     def match(self, requested: Revision, rest_path: str) -> Revision:
         """Find the most recent past revision that's been registered for the given
@@ -50,8 +76,9 @@ class RevisionMap:
 
         Args:
             requested: the revision the client asked for.
-            rest_path: the *declared* rest of the path, as handed to
-                :meth:`register` — not the concrete path the client requested.
+            rest_path: the route's *declared* rest of the path, run through
+                :func:`normalize_rest_path` first — not the concrete path the
+                client requested.
 
         Raises:
             KeyError: if no revision was ever registered for *rest_path*.
