@@ -1,5 +1,7 @@
 # RedRibbon — Agent Notes
 
+All paths in this file are relative to the **repository root** — the directory containing this `AGENTS.md`.
+
 ## What this project is
 
 A **library of FastAPI-specific tools**, not a FastAPI server. (the `demo` package exists only as a scratch/demo app and test target.)
@@ -19,7 +21,15 @@ The problem being solved: **API revision/versioning**. Public API customers depe
 
 ## Python Toolchain
 
-This is a `direnv` project (`.envrc` uses `layout python3`). The Python virtual environment lives at `.direnv/python-3.15/`.
+**direnv is not loaded in agent shells and can't be made to be**: agent commands run as a fresh non-interactive `/bin/sh -c` that reads no startup files (and ignores `$BASH_ENV`/`$ENV`), so the `direnv hook zsh` in `~/.zshrc` never fires. Don't try to activate it — use the venv by its exact path:
+
+```bash
+./.direnv/python-3.15/bin/python -m pytest -q    # from the repository root
+```
+
+- Use `.direnv/python-3.15/` **exactly**. There is no `.direnv/bin/`, and don't glob `.direnv/python-*`: the version suffix isn't stable across shells, since `layout python3` picks `/opt/homebrew/bin/python3` (3.15) interactively but `/usr/bin/python3` (3.9) in an agent shell, and running `direnv` from here would build a second, dependency-free `python-3.9` venv that a glob might pick.
+- Install deps with `./.direnv/python-3.15/bin/pip install -r requirements-dev.txt`.
+- Never mask a wrong interpreter with `2>/dev/null || true` or a `|| python3` fallback — fail loudly.
 
 ## Tests
 
