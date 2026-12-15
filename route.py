@@ -16,7 +16,8 @@ from starlette.types import Scope
 from constants import REQUESTED_REVISION_PARAM
 from exceptions import InvalidRevision
 from revision import Revision, VALID_REVISIONS
-from revision_map import RevisionMap, normalize_rest_path, split_revision
+from revision_map import RevisionMap, normalize_rest_path
+from utils import split_revision
 
 
 class RevisionAPIRoute(APIRoute):
