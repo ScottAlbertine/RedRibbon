@@ -22,6 +22,11 @@ async def get_data_2025_08_15(revision: ClientRevision) -> dict[str, Any]:
     return {"requested_revision": revision.revision, "behavior": "2025-08-15"}
 
 
+@router.post("/2025-08-15/some-path")
+async def create_data_2025_08_15(revision: ClientRevision) -> dict[str, Any]:
+    return {"requested_revision": revision.revision, "behavior": "2025-08-15"}
+
+
 @router.get("/2025-08-15/some-other-path")
 async def get_other_data(revision: ClientRevision) -> dict[str, Any]:
     return {"requested_revision": revision.revision, "other_behavior": "2025-08-15"}

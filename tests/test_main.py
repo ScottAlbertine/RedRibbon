@@ -105,7 +105,6 @@ async def test_wrong_method_on_fall_back_path_returns_405(client: AsyncClient) -
     """A fall-back path with the wrong method is a 405, not a 404.
 
     This is because on 2025-07-15, there was no POST handler for /some-path.
-    # TODO: make a POST 2025-08-15 handler, see that this still passes.
     """
     response = await client.post("/2025-07-15/some-path")
     assert response.status_code == 405
