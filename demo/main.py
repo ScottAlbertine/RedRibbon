@@ -66,7 +66,6 @@ async def get_file_2025_06_15(
     }
 
 
-# I think we can chuck this one
 @router.get("/2025-08-15/files/{file_path:path}")
 async def get_file_2025_08_15(
     file_path: str, revision: ClientRevision,

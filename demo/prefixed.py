@@ -46,7 +46,6 @@ async def get_prefixed_item_2025_06_15(
     }
 
 
-#I think we can chuck this one
 @prefixed_router.get("/2025-08-15/item/{item_id}")
 async def get_prefixed_item_2025_08_15(
     item_id: int, revision: ClientRevision,
