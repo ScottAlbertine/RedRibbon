@@ -21,16 +21,16 @@ The problem being solved: **API revision/versioning**. Public API customers depe
 
 ## Python Toolchain
 
-**direnv is not loaded in agent shells and can't be made to be**: agent commands run as a fresh non-interactive, non-login `bash -c` (bash 3.2, `$BASH_ENV`/`$ENV` unset) that reads no startup files, so the `direnv hook zsh` in `~/.zshrc` never fires. Don't try to activate it — use the venv by its exact path:
+The project's Python environment is a direnv-managed venv at `.direnv/python-3.15/`:
+
+- Use `.direnv/python-3.15/` **exactly**. There is no `.direnv/bin/`, and don't glob `.direnv/python-*`.
+- Run tests from the repository root:
 
 ```bash
-./.direnv/python-3.15/bin/python -m pytest -q    # from the repository root
+./.direnv/python-3.15/bin/python -m pytest -q
 ```
 
-- Use `.direnv/python-3.15/` **exactly**. There is no `.direnv/bin/`, and don't glob `.direnv/python-*`: the version suffix isn't stable across shells, since `layout python3` picks `/opt/homebrew/bin/python3` (3.15) interactively but `/usr/bin/python3` (3.9) in an agent shell, and running `direnv` from here would build a second, dependency-free `python-3.9` venv that a glob might pick.
 - Install deps with `./.direnv/python-3.15/bin/pip install -r requirements-dev.txt`.
-- The IDE's configured project interpreter is this same venv, so anything launched through the IDE already uses it — only agent terminal commands need the explicit path.
-- Never mask a wrong interpreter with `2>/dev/null || true` or a `|| python3` fallback — fail loudly.
 
 ## Tests
 

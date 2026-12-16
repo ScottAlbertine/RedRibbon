@@ -1,5 +1,13 @@
 # Junie Harness Bugs And Workarounds
 
+## RedRibbon — Agent Shell and direnv
+
+**direnv is not loaded in agent shells and can't be made to be**: agent commands run as a fresh non-interactive, non-login `bash -c` (bash 3.2, `$BASH_ENV`/`$ENV` unset) that reads no startup files, so the `direnv hook zsh` in `~/.zshrc` never fires. Don't try to activate it — use the venv by its exact path (see the project's `AGENTS.md`, "Python Toolchain").
+
+- Don't glob `.direnv/python-*`: the version suffix isn't stable across shells, since `layout python3` picks `/opt/homebrew/bin/python3` (3.15) interactively but `/usr/bin/python3` (3.9) in an agent shell, and running `direnv` from here would build a second, dependency-free `python-3.9` venv that a glob might pick.
+- The IDE's configured project interpreter is the same venv, so anything launched through the IDE already uses it — only agent terminal commands need the explicit path.
+- Never mask a wrong interpreter with `2>/dev/null || true` or a `|| python3` fallback — fail loudly.
+
 ## File Reading Tool Line Truncation
 
 The file-reading tools truncate long lines, which can make you miss content when reading files with
