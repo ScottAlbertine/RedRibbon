@@ -95,6 +95,15 @@ async def test_routing_still_works(client: AsyncClient) -> None:
     }
 
 
+async def test_method_disambiguation(client: AsyncClient) -> None:
+    response = await client.post("/2025-08-15/some-path")
+    assert response.status_code == 200
+    assert response.json() == {
+        "behavior": "create 2025-08-15",
+        "requested_revision": "2025-08-15",
+    }
+
+
 @pytest.mark.parametrize("method", ["POST", "PUT", "DELETE"])
 async def test_wrong_method_returns_405(client: AsyncClient, method: str) -> None:
     response = await client.request(method, "/2025-06-15/some-path")
