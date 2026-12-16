@@ -4,7 +4,7 @@ All paths in this file are relative to the **repository root** — the directory
 
 ## What this project is
 
-A **library of FastAPI-specific tools**, not a FastAPI server. (the `demo` package exists only as a scratch/demo app and test target.)
+A **library of FastAPI-specific tools**, not a FastAPI server.
 
 The problem being solved: **API revision/versioning**. Public API customers depend on the exact shape of JSON and the formatting of query params/headers, so any change can break client code and slows the API owner down. RedRibbon's approach: the first segment of every API path is an **ISO date string** — "interact with the API as it was on this day." Each different behavioral revision of a specific endpoint is declared as a separate request handler function, with a hardcoded revision. We then provide a modified FastAPI router (currently under development) that routes each request to the appropriate handler function, based on the revision in the request's path. This means you don't have to redeclare every new handler function for every new revision, redeclarations are only needed for behavior changes.
 
@@ -16,8 +16,8 @@ The problem being solved: **API revision/versioning**. Public API customers depe
 - `utils.py` — path helpers shared by the router/route/map; currently `split_revision`
 - `exceptions.py` — `InvalidRevision`, an `HTTPException` (400) raised for malformed/unknown revisions; and `MissingRevision`, a plain `Exception` (no status code) raised for paths with no revision segment at all.
 - `deps/` — FastAPI dependencies: `ClientRevision` (the revision requested in the path, validated against the known revision list), `RequestPath`/`RequestPathSegments`/`RequestURL`, and the `depends` decorator.
-- `demo/` — scratch/demo FastAPI app, used as the test target.
-- `tests/` — pytest suite (`asyncio_mode = auto`).
+- `tests/` — the pytest suite; see the **Tests** section below for how it's
+  organized.
 
 ## Python Toolchain
 
@@ -36,6 +36,17 @@ The problem being solved: **API revision/versioning**. Public API customers depe
 This project uses `pytest` with `asyncio_mode = auto` in `pytest.ini`, so async test functions don't need `@pytest.mark.asyncio`.
 The tests against the actual FastAPI server are async so that the test and the server share a traceable stack, for debugging purposes.
 
-### Test Structure
+### Test structure
 
-- Test files live in `tests/`
+- Test files live in `tests/`, one module per feature: `test_basic.py`
+  (core revision matching: exact matches, fall back, no fall forward, malformed
+  and missing revisions, methods, 404s, OpenAPI), `test_prefixed.py`,
+  `test_query_params.py`, `test_path_params.py`, `test_declaration_order.py`.
+- Each feature module is **self-contained**: it builds its own FastAPI app with
+  its own routers and handlers. Duplication of handlers between modules is
+  fine, and intended — there is deliberately no canonical demo app for the
+  tests to share.
+- Tests exercise the app through `httpx.AsyncClient` over ASGI transport.
+  `tests/conftest.py` contains a single `app_client` fixture *factory* — the
+  only place an `AsyncClient` is constructed — and each module's `client`
+  fixture is a two-line wrapper around it, bound to that module's app.
