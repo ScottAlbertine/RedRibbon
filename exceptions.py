@@ -12,4 +12,21 @@ class InvalidRevision(HTTPException):
     """
 
     def __init__(self, revision: Any = None) -> None:
-        super().__init__(status_code=400, detail=f"{revision!r} is not a valid revision")
+        super().__init__(
+            status_code=400,
+            detail=f"{revision!r} is not a valid revision",
+        )
+
+
+class MissingRevision(Exception):
+    """Raised when a path has no revision segment at all.
+
+    Unlike :class:`InvalidRevision`, this deliberately carries no HTTP status
+    code: a path without a revision is not necessarily a bad request, it just
+    means no revisioned route can answer it. Each raise site decides what that
+    means.
+    """
+
+    def __init__(self, path: str) -> None:
+        super().__init__(f"{path!r} does not start with a revision segment")
+        self.path = path

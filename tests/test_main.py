@@ -65,15 +65,26 @@ async def test_new_revision_fall_back(client: AsyncClient) -> None:
     }
 
 
-@pytest.mark.parametrize("revision", ["garbage", "", "2025-13-45"])
+@pytest.mark.parametrize("revision", ["garbage", "2025-13-45"])
 async def test_malformed_revision_path_returns_400(
     client: AsyncClient, revision: str,
 ) -> None:
-    # Use an absolute URL: a relative "//some-path" would be normalized by
-    # httpx into a network-path reference before it ever reaches the server.
-    response = await client.get(f"{client.base_url}/{revision}/some-path")
+    response = await client.get(f"/{revision}/some-path")
     assert response.status_code == 400
     assert response.json() == {"detail": f"'{revision}' is not a valid revision"}
+
+
+async def test_missing_revision_segment_returns_404(client: AsyncClient) -> None:
+    """An empty revision segment is a *missing* revision, not a malformed one.
+
+    ``//some-path`` carries no revision at all, so no revisioned route can ever
+    answer it — even though ``/some-path`` is registered and ``garbage`` above
+    is a 400. A malformed revision is a bad *value*; this is a missing one.
+    """
+    # An absolute URL: a relative "//some-path" would be normalized by httpx
+    # into a network-path reference before it ever reaches the server.
+    response = await client.get(f"{client.base_url}//some-path")
+    assert response.status_code == 404
 
 
 async def test_routing_still_works(client: AsyncClient) -> None:

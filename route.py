@@ -14,7 +14,7 @@ from starlette.routing import Match, compile_path
 from starlette.types import Scope
 
 from constants import REQUESTED_REVISION_PARAM
-from exceptions import InvalidRevision
+from exceptions import InvalidRevision, MissingRevision
 from revision import Revision, VALID_REVISIONS
 from revision_map import RevisionMap, normalize_rest_path
 from utils import split_revision
@@ -41,14 +41,14 @@ class RevisionAPIRoute(APIRoute):
 
     def __init__(self, path: str, *args: Any, **kwargs: Any) -> None:
         super().__init__(path, *args, **kwargs)
-        revision_str, self._rest_path = split_revision(path)
         try:
+            revision_str, self._rest_path = split_revision(path)
             self.revision = Revision(revision_str)
-        except InvalidRevision:
+        except InvalidRevision, MissingRevision:
             raise ValueError(
                 f"Route path {path!r} must start with a revision date "
-                f"(e.g. '/2025-06-15/some-path'), but its first segment is "
-                f"{revision_str!r}, which is not a valid revision.",
+                f"(e.g. '/2025-06-15/some-path'), but its first segment is not a "
+                f"valid revision.",
             )
         if self.revision not in VALID_REVISIONS:
             raise ValueError(
@@ -92,12 +92,12 @@ class RevisionAPIRoute(APIRoute):
                 return Match.NONE, {}
             client_path = client_path[len(prefix):]  # strip prefix
 
-        # prevent revision splitting errors, these paths have no revisions and so
-        # definitely never match
-        if client_path in ("", "/"):
+        try:
+            revision_str, rest = split_revision(client_path)
+        except MissingRevision:
+            # if we can't find a revision, none of our paths will ever match
             return Match.NONE, {}
 
-        revision_str, rest = split_revision(client_path)
         rest_match = self._rest_regex.match(rest)
         if rest_match is None:
             # The rest of the route doesn't match, 404

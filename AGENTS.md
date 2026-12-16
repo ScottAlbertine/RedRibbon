@@ -14,7 +14,7 @@ The problem being solved: **API revision/versioning**. Public API customers depe
 - `route.py` — `RevisionAPIRoute`, the `APIRoute` subclass that does the per-request revision matching.
 - `revision.py` — `Revision`, an orderable `date` wrapper for revision strings
 - `utils.py` — path helpers shared by the router/route/map; currently `split_revision`
-- `exceptions.py` — `InvalidRevision`, an `HTTPException` (400) raised for malformed/unknown revisions.
+- `exceptions.py` — `InvalidRevision`, an `HTTPException` (400) raised for malformed/unknown revisions; and `MissingRevision`, a plain `Exception` (no status code) raised for paths with no revision segment at all.
 - `deps/` — FastAPI dependencies: `ClientRevision` (the revision requested in the path, validated against the known revision list), `RequestPath`/`RequestPathSegments`/`RequestURL`, and the `depends` decorator.
 - `demo/` — scratch/demo FastAPI app, used as the test target.
 - `tests/` — pytest suite (`asyncio_mode = auto`).
