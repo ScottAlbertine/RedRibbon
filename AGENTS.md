@@ -27,10 +27,10 @@ The project's Python environment is a direnv-managed venv at `.direnv/python-3.1
 - Run tests from the repository root:
 
 ```bash
-./.direnv/python-3.15/bin/python -m pytest -q
+.direnv/python-3.15/bin/python -m pytest -q
 ```
 
-- Install deps with `./.direnv/python-3.15/bin/pip install -r requirements-dev.txt`.
+- Install deps with `.direnv/python-3.15/bin/pip install -r requirements-dev.txt`.
 
 ## Tests
 
