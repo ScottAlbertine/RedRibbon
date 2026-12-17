@@ -101,21 +101,21 @@ router = RevisionRouter()
 
 
 @router.post("/2025-04-15/versioned-request-body")
-async def order_2025_04_15(items: list[OrderItem]) -> list[dict[str, object]]:
+async def order_2025_04_15(items: list[OrderItem]) -> list[OrderItem]:
     """This endpoint is the oldest revision, where we were just taking in line items."""
-    return [item.model_dump() for item in items]
+    return items
 
 
 @router.post("/2025-06-15/versioned-request-body")
-async def order_2025_06_15(order: OldOrder) -> dict[str, object]:
+async def order_2025_06_15(order: OldOrder) -> OldOrder:
     """This endpoint is a middle revision, where we take in an object."""
-    return order.model_dump(mode="json")
+    return order
 
 
 @router.post("/2025-08-15/versioned-request-body")
-async def order_2025_08_15(order: Order) -> dict[str, object]:
+async def order_2025_08_15(order: Order) -> Order:
     """This endpoint is the newest revision, where we take in a newer object."""
-    return order.model_dump(mode="json")
+    return order
 
 
 app.include_router(router)
