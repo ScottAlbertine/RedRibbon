@@ -1,4 +1,4 @@
-"""Tests for the optional :func:`~deps.ValidRevision` dependency, which
+"""Tests for the optional :func:`~deps.LimitedRevision` dependency, which
 limits requests to a deployment's list of known revisions.
 
 Two apps are built: one whose router opts in via ``dependencies``, and one
@@ -14,7 +14,7 @@ from fastapi import FastAPI
 from httpx2 import AsyncClient
 import pytest
 
-from deps import ClientRevision, ValidRevision
+from deps import ClientRevision, LimitedRevision
 from exceptions import InvalidRevision
 from revision import Revision
 from router import RevisionRouter
@@ -46,7 +46,7 @@ VALID_REVISION_STRS = [
 # --- The app under test: the router opts in -----------------------------------
 
 limited_router = RevisionRouter(
-    dependencies=[ValidRevision(VALID_REVISION_STRS)],
+    dependencies=[LimitedRevision(VALID_REVISION_STRS)],
 )
 
 
@@ -214,15 +214,15 @@ def test_factory_accepts_dates_and_revision_objects() -> None:
     :class:`~revision.Revision` objects are accepted too — running the
     dependency recognizes a revision built from them, and rejects one
     outside the list."""
-    get_valid_revision = ValidRevision(
+    get_limited_revision = LimitedRevision(
         ["2025-06-15", date(2025, 8, 15), Revision("2025-10-15")],
     ).dependency
-    assert get_valid_revision is not None
-    assert get_valid_revision(Revision("2025-06-15")) == Revision("2025-06-15")
-    assert get_valid_revision(Revision("2025-08-15")) == Revision("2025-08-15")
-    assert get_valid_revision(Revision("2025-10-15")) == Revision("2025-10-15")
+    assert get_limited_revision is not None
+    assert get_limited_revision(Revision("2025-06-15")) == Revision("2025-06-15")
+    assert get_limited_revision(Revision("2025-08-15")) == Revision("2025-08-15")
+    assert get_limited_revision(Revision("2025-10-15")) == Revision("2025-10-15")
     with pytest.raises(InvalidRevision) as exc_info:
-        get_valid_revision(Revision("2025-06-16"))
+        get_limited_revision(Revision("2025-06-16"))
     assert exc_info.value.detail == "'2025-06-16' is not a valid revision"
 
 
@@ -230,4 +230,4 @@ def test_malformed_revision_in_the_list_fails_at_construction() -> None:
     """A bad revision in the list fails where the dependency is built, not at
     request time."""
     with pytest.raises(InvalidRevision):
-        ValidRevision([*VALID_REVISION_STRS, "garbage"])
+        LimitedRevision([*VALID_REVISION_STRS, "garbage"])

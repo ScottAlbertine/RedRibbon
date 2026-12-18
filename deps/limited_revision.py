@@ -16,7 +16,7 @@ from exceptions import InvalidRevision
 from revision import Revision
 
 
-def ValidRevision(revisions: Iterable[str | date | Revision]) -> Depends:
+def LimitedRevision(revisions: Iterable[str | date | Revision]) -> Depends:
     """Build a dependency that rejects requests for revisions outside ``revisions``.
 
     The dependency depends on :class:`~deps.ClientRevision` — the revision
@@ -30,14 +30,14 @@ def ValidRevision(revisions: Iterable[str | date | Revision]) -> Depends:
     enforce the list on every request it answers::
 
         router = RevisionRouter(
-            dependencies=[ValidRevision(["2025-06-15", "2025-08-15"])],
+            dependencies=[LimitedRevision(["2025-06-15", "2025-08-15"])],
         )
     """
     valid = frozenset(Revision(r) for r in revisions)
 
-    def get_valid_revision(revision: ClientRevision) -> Revision:
+    def get_limited_revision(revision: ClientRevision) -> Revision:
         if revision not in valid:
             raise InvalidRevision(revision.revision.isoformat())
         return revision
 
-    return Depends(get_valid_revision)
+    return Depends(get_limited_revision)

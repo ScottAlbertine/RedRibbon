@@ -43,11 +43,11 @@ class RevisionRouter(APIRouter):
     at ``include_router()`` time instead.
 
     Limiting requests to a specific list of revisions — answering ``400`` for
-    any other date — is opt-in. Build a :func:`~deps.ValidRevision` dependency
+    any other date — is opt-in. Build a :func:`~deps.LimitedRevision` dependency
     with the list and pass it in ``dependencies``::
 
         router = RevisionRouter(
-            dependencies=[ValidRevision(["2025-06-15", "2025-08-15"])],
+            dependencies=[LimitedRevision(["2025-06-15", "2025-08-15"])],
         )
 
     """

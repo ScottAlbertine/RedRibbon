@@ -26,7 +26,7 @@ from typing import Any
 
 from fastapi import FastAPI, HTTPException, Header
 
-from deps import ClientRevision, ValidRevision, depends
+from deps import ClientRevision, LimitedRevision, depends
 from router import RevisionRouter
 
 app = FastAPI(
@@ -76,7 +76,7 @@ class ClientTier:
 # ---------------------------------------------------------------------------
 # The revisions this deployment recognizes. In a real deployment this would
 # come from configuration or a database; the demo just hardcodes a list.
-# Limiting requests to this list is opt-in: the ValidRevision dependency
+# Limiting requests to this list is opt-in: the LimitedRevision dependency
 # below answers 400 for any requested date that isn't in it. Without the
 # dependency, any well-formed date would be routable.
 # ---------------------------------------------------------------------------
@@ -101,7 +101,7 @@ VALID_REVISION_STRS = [
 ]
 
 router = RevisionRouter(
-    dependencies=[ValidRevision(VALID_REVISION_STRS)],
+    dependencies=[LimitedRevision(VALID_REVISION_STRS)],
 )
 
 # ---------------------------------------------------------------------------

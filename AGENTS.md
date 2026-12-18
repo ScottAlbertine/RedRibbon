@@ -15,7 +15,7 @@ The problem being solved: **API revision/versioning**. Public API customers depe
 - `revision.py` — `Revision`, an orderable `date` wrapper for revision strings
 - `utils.py` — path helpers shared by the router/route/map; currently `split_revision`
 - `exceptions.py` — `InvalidRevision`, an `HTTPException` (400) raised for malformed revisions; and `MissingRevision`, a plain `Exception` (no status code) raised for paths with no revision segment at all.
-- `deps/` — FastAPI dependencies: `ClientRevision` (the revision requested in the path), `ValidRevision` (an opt-in dependency factory: build it with a list of revisions and put it in a router's `dependencies` to answer 400 for requested revisions outside the list), `PathParams`, and the `depends` decorator.
+- `deps/` — FastAPI dependencies: `ClientRevision` (the revision requested in the path), `LimitedRevision` (an opt-in dependency factory: build it with a list of revisions and put it in a router's `dependencies` to answer 400 for requested revisions outside the list), `PathParams`, and the `depends` decorator.
 - `tests/` — the pytest suite; see the **Tests** section below for how it's
   organized.
 
