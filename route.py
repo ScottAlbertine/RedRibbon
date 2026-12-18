@@ -26,9 +26,8 @@ class RevisionAPIRoute(APIRoute):
     Created automatically for every route added to a :class:`~router.RevisionRouter`;
     you should not need to instantiate it directly.
 
-    The first path segment *must* be a known revision — one of the revisions
-    the owning :class:`~router.RevisionRouter` was constructed with. Registering
-    a route whose first segment is missing, malformed, or unknown raises a
+    The first path segment *must* be a valid revision date. Registering
+    a route whose first segment is missing or malformed raises a
     :class:`ValueError` at registration time. If you need an unrevisioned
     path, register it on a plain :class:`~fastapi.APIRouter` instead.
     """
@@ -38,11 +37,6 @@ class RevisionAPIRoute(APIRoute):
     # :class:`~router.RevisionRouter`. Set by
     # :meth:`~router.RevisionRouter.add_api_route`.
     revision_map: RevisionMap | None = None
-
-    #: The revisions the owning :class:`~router.RevisionRouter` recognizes,
-    # used to reject requests for revisions this deployment doesn't know about.
-    # Set by :meth:`~router.RevisionRouter.add_api_route`.
-    valid_revisions: frozenset[Revision] | None = None
 
     def __init__(self, path: str, *args: Any, **kwargs: Any) -> None:
         super().__init__(path, *args, **kwargs)
@@ -70,8 +64,7 @@ class RevisionAPIRoute(APIRoute):
           this route.
         * ``<rest>`` doesn't match any registered handler
             → fall through to a normal ``404``.
-        * ``<revision-str>`` is *not* a valid revision (malformed, or not one of
-          the known revisions)
+        * ``<revision-str>`` is malformed
             → raise :class:`~exceptions.InvalidRevision` (``400``).
         * ``<revision-str>`` is a valid revision, but ours isn't the newest declared
           revision before it.
@@ -102,15 +95,7 @@ class RevisionAPIRoute(APIRoute):
             # The rest of the route doesn't match, 404
             return Match.NONE, {}
 
-        # this indicates a RedRibbon level bug, unfortunately it's only catchable at
-        # request time
-        if self.valid_revisions is None:
-            return Match.NONE, {}
-
         requested = Revision(revision_str)
-        if requested not in self.valid_revisions:
-            raise InvalidRevision(revision_str)
-
         if requested < self.revision:
             # we're too new for this caller, don't even bother trying to match
             return Match.NONE, {}

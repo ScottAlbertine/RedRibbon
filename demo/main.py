@@ -24,9 +24,9 @@ then try these URLs in order and watch which handler answers:
 
 from typing import Any
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, HTTPException, Header
 
-from deps import ClientRevision, depends
+from deps import ClientRevision, ValidRevision, depends
 from router import RevisionRouter
 
 app = FastAPI(
@@ -76,8 +76,9 @@ class ClientTier:
 # ---------------------------------------------------------------------------
 # The revisions this deployment recognizes. In a real deployment this would
 # come from configuration or a database; the demo just hardcodes a list.
-# Every date that can be registered on the router or requested by a client
-# must be in this list.
+# Limiting requests to this list is opt-in: the ValidRevision dependency
+# below answers 400 for any requested date that isn't in it. Without the
+# dependency, any well-formed date would be routable.
 # ---------------------------------------------------------------------------
 
 VALID_REVISION_STRS = [
@@ -99,7 +100,9 @@ VALID_REVISION_STRS = [
     "2025-12-15",
 ]
 
-router = RevisionRouter(VALID_REVISION_STRS)
+router = RevisionRouter(
+    dependencies=[ValidRevision(VALID_REVISION_STRS)],
+)
 
 # ---------------------------------------------------------------------------
 # Revisioned endpoints.
@@ -219,9 +222,7 @@ async def health() -> dict[str, str]:
 @app.get("/revisions")
 async def list_revisions() -> dict[str, Any]:
     """The revisions this deployment knows about."""
-    return {
-        "revisions": sorted(r.revision.isoformat() for r in router.valid_revisions),
-    }
+    return {"revisions": sorted(VALID_REVISION_STRS)}
 
 
 if __name__ == "__main__":

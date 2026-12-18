@@ -15,7 +15,6 @@ from fastapi import FastAPI, Header
 from httpx2 import AsyncClient
 import pytest
 
-from revision_constants import VALID_REVISION_STRS
 from router import RevisionRouter
 
 
@@ -38,7 +37,7 @@ class Platform(Enum):
 
 
 app = FastAPI()
-router = RevisionRouter(VALID_REVISION_STRS)
+router = RevisionRouter()
 
 
 @router.get("/2025-06-15/versioned-header")

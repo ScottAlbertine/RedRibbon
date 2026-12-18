@@ -11,13 +11,12 @@ from httpx2 import AsyncClient
 import pytest
 
 from deps import ClientRevision
-from revision_constants import VALID_REVISION_STRS
 from router import RevisionRouter
 
 # --- The app under test ---------------------------------------------------------
 
 app = FastAPI()
-router = RevisionRouter(VALID_REVISION_STRS)
+router = RevisionRouter()
 
 
 @router.get("/2025-06-15/some-path")
@@ -57,12 +56,6 @@ async def client(
 async def test_unknown_route_returns_404(client: AsyncClient) -> None:
     response = await client.get("/does-not-exist")
     assert response.status_code == 404
-
-
-async def test_no_fuzzy_revisions(client: AsyncClient) -> None:
-    response = await client.get("/2025-06-16/some-path")
-    assert response.status_code == 400
-    assert response.json() == {"detail": f"'2025-06-16' is not a valid revision"}
 
 
 async def test_no_fall_forward(client: AsyncClient) -> None:

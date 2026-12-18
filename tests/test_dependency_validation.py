@@ -18,7 +18,6 @@ from fastapi import Depends, FastAPI, HTTPException
 from httpx2 import AsyncClient
 import pytest
 
-from revision_constants import VALID_REVISION_STRS
 from router import RevisionRouter
 
 
@@ -50,7 +49,7 @@ NewSortParam = Annotated[str, Depends(new_sort_param)]
 Locale = Annotated[str, Depends(shared_locale_param)]
 
 app = FastAPI()
-router = RevisionRouter(VALID_REVISION_STRS)
+router = RevisionRouter()
 
 
 @router.get("/2025-06-15/items")
