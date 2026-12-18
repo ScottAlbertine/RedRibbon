@@ -19,11 +19,12 @@ from httpx2 import AsyncClient
 import pytest
 
 from deps import ClientRevision
+from revision_constants import VALID_REVISION_STRS
 from router import RevisionRouter
 
 # --- The app under test ---------------------------------------------------------
 
-prefixed_router = RevisionRouter()
+prefixed_router = RevisionRouter(VALID_REVISION_STRS)
 
 
 @prefixed_router.get("/2025-06-15/some-path")
@@ -68,7 +69,7 @@ async def get_prefixed_item_2025_08_15(
 # identical paths on the two routers resolve independently. These handlers are
 # copies of the ones in tests.test_basic; only the ones the isolation tests need.
 
-unprefixed_router = RevisionRouter()
+unprefixed_router = RevisionRouter(VALID_REVISION_STRS)
 
 
 @unprefixed_router.get("/2025-06-15/some-path")

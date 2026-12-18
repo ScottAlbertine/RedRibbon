@@ -11,12 +11,13 @@ from httpx2 import AsyncClient
 import pytest
 
 from deps import ClientRevision
+from revision_constants import VALID_REVISION_STRS
 from router import RevisionRouter
 
 # --- The app under test ---------------------------------------------------------
 
 app = FastAPI()
-router = RevisionRouter()
+router = RevisionRouter(VALID_REVISION_STRS)
 
 
 @router.get("/2025-06-15/some-path")

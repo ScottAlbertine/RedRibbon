@@ -15,7 +15,7 @@ from starlette.types import Scope
 
 from constants import REQUESTED_REVISION_PARAM
 from exceptions import InvalidRevision, MissingRevision
-from revision import Revision, VALID_REVISIONS
+from revision import Revision
 from revision_map import RevisionMap, normalize_rest_path
 from utils import split_revision
 
@@ -26,11 +26,11 @@ class RevisionAPIRoute(APIRoute):
     Created automatically for every route added to a :class:`~router.RevisionRouter`;
     you should not need to instantiate it directly.
 
-    The first path segment *must* be a known revision (one of
-    :data:`~revision.VALID_REVISIONS`) — registering a route whose first
-    segment is missing, malformed, or unknown raises a :class:`ValueError`
-    at registration time. If you need an unrevisioned path, register it on a
-    plain :class:`~fastapi.APIRouter` instead.
+    The first path segment *must* be a known revision — one of the revisions
+    the owning :class:`~router.RevisionRouter` was constructed with. Registering
+    a route whose first segment is missing, malformed, or unknown raises a
+    :class:`ValueError` at registration time. If you need an unrevisioned
+    path, register it on a plain :class:`~fastapi.APIRouter` instead.
     """
 
     #: The :class:`~RevisionMap` that tells this route about other revisions of its
@@ -38,6 +38,11 @@ class RevisionAPIRoute(APIRoute):
     # :class:`~router.RevisionRouter`. Set by
     # :meth:`~router.RevisionRouter.add_api_route`.
     revision_map: RevisionMap | None = None
+
+    #: The revisions the owning :class:`~router.RevisionRouter` recognizes,
+    # used to reject requests for revisions this deployment doesn't know about.
+    # Set by :meth:`~router.RevisionRouter.add_api_route`.
+    valid_revisions: frozenset[Revision] | None = None
 
     def __init__(self, path: str, *args: Any, **kwargs: Any) -> None:
         super().__init__(path, *args, **kwargs)
@@ -49,12 +54,6 @@ class RevisionAPIRoute(APIRoute):
                 f"Route path {path!r} must start with a revision date "
                 f"(e.g. '/2025-06-15/some-path'), but its first segment is not a "
                 f"valid revision.",
-            )
-        if self.revision not in VALID_REVISIONS:
-            raise ValueError(
-                f"Route path {path!r} starts with {revision_str!r}, which is a "
-                f"valid date but not one of the known revisions "
-                f"(see revision.VALID_REVISIONS).",
             )
         self._rest_regex, self._rest_path_format, self._rest_convertors = (
             compile_path(self._rest_path)
@@ -103,8 +102,13 @@ class RevisionAPIRoute(APIRoute):
             # The rest of the route doesn't match, 404
             return Match.NONE, {}
 
+        # this indicates a RedRibbon level bug, unfortunately it's only catchable at
+        # request time
+        if self.valid_revisions is None:
+            return Match.NONE, {}
+
         requested = Revision(revision_str)
-        if requested not in VALID_REVISIONS:
+        if requested not in self.valid_revisions:
             raise InvalidRevision(revision_str)
 
         if requested < self.revision:

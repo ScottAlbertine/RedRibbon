@@ -20,6 +20,7 @@ from httpx2 import AsyncClient
 from pydantic import BaseModel
 import pytest
 
+from revision_constants import VALID_REVISION_STRS
 from router import RevisionRouter
 
 
@@ -97,7 +98,7 @@ class Order(BaseModel):
 
 
 app = FastAPI()
-router = RevisionRouter()
+router = RevisionRouter(VALID_REVISION_STRS)
 
 
 @router.post("/2025-04-15/versioned-request-body")
