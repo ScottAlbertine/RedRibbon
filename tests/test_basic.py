@@ -177,3 +177,25 @@ def test_openapi_schema_lists_registered_revisions() -> None:
         "/2025-08-15/some-other-path",
         "/2025-08-15/some-path",
     ]
+
+
+async def test_websocket_connection_is_cleanly_rejected() -> None:
+    """A non-HTTP scope — here, a websocket connection to a path that looks
+    revisioned — must be delegated to ``APIRoute.matches``, which declines it.
+    The route's own matching logic must never read HTTP-only scope keys like
+    ``scope["method"]``. ``httpx`` can't open websockets, so this drives the
+    ASGI app directly with a raw scope."""
+    messages: list[Any] = []
+
+    async def receive() -> dict[str, Any]:
+        return {"type": "websocket.disconnect", "code": 1000}
+
+    async def send(message: dict[str, Any]) -> None:
+        messages.append(message)
+
+    scope = {"type": "websocket", "path": "/2025-06-15/some-path"}
+    await app(scope, receive, send)
+
+    # No route matches a websocket, so Starlette closes the connection cleanly
+    # instead of the route crashing on HTTP-only scope keys.
+    assert messages == [{"type": "websocket.close", "code": 1000, "reason": ""}]
