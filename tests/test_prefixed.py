@@ -178,6 +178,15 @@ async def test_prefixed_router_does_not_answer_unprefixed_paths(
     }
 
 
+async def test_prefixed_router_does_not_answer_unprefixed_only_paths(
+    client: AsyncClient,
+) -> None:
+    """A path that exists only on the prefixed router must 404 when requested
+    without the prefix — the prefixed route itself must decline it."""
+    response = await client.get("/2025-08-15/item/7")
+    assert response.status_code == 404
+
+
 async def test_prefixed_path_param_exact_match(client: AsyncClient) -> None:
     response = await client.get("/prefixed/2025-08-15/item/7")
     assert response.status_code == 200
